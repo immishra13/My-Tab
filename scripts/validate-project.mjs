@@ -74,6 +74,17 @@ async function validateJavaScript(directory) {
                 new vm.Script(source, { filename: path.relative(projectRoot, entryPath) });
             } catch (error) {
                 errors.push(`${path.relative(projectRoot, entryPath)}: ${error.message}`);
+                continue;
+            }
+
+            // Stylesheets loaded from JS (phase42, phase5, phase6,
+            // phase62) are not in index.html, so check those
+            // references here. A typo in one would otherwise ship
+            // silently and leave a widget unstyled.
+            const stylesheetPattern = /["']((?:css|assets)\/[^"']+\.css)["']/g;
+
+            for (const [, reference] of source.matchAll(stylesheetPattern)) {
+                await checkLocalFile(reference, path.relative(projectRoot, entryPath));
             }
         }
     }
